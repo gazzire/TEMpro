@@ -8,13 +8,16 @@ import json
 import os
 import secrets
 import socket
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs, urlparse
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+# No EXE, __file__ fica numa pasta temporaria apagada ao fechar: usar a pasta do EXE.
+BASE = os.path.dirname(os.path.abspath(
+    sys.executable if getattr(sys, "frozen", False) else __file__))
 STATE_FILE = os.environ.get("TEMPRO_DADOS") or os.path.join(BASE, "tempo-dados.json")
 PORT = int(os.environ.get("TEMPRO_PORT", 8767))
 LOCK = threading.Lock()
