@@ -32,8 +32,8 @@ you trust.
 Records are saved in `tempo-dados.json`, next to the program (or in the file named
 by `TEMPRO_DADOS`).
 
-Tests use a temporary file, not your records. Close TEMpro first, because the test
-uses the same port: `python3 -m unittest discover testes`
+Tests use a temporary file and a free port, so TEMpro can stay open:
+`python3 -m unittest discover testes`
 
 ---
 

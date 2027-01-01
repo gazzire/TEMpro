@@ -13,7 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-STATE_FILE = os.environ.get("TEMPRO_DADOS", os.path.join(BASE, "tempo-dados.json"))
+STATE_FILE = os.environ.get("TEMPRO_DADOS") or os.path.join(BASE, "tempo-dados.json")
+PORT = int(os.environ.get("TEMPRO_PORT", 8767))
 LOCK = threading.Lock()
 
 
@@ -211,5 +212,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Price of Your Time: http://localhost:8767")
-    ThreadingHTTPServer(("0.0.0.0", 8767), Handler).serve_forever()
+    print(f"Price of Your Time: http://localhost:{PORT}")
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
