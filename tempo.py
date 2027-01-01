@@ -7,10 +7,12 @@ Sem dependencias, so Python 3 padrao. Dados em tempo-dados.json.
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from http.cookies import CookieError, SimpleCookie
+from urllib.parse import parse_qs, urlparse
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATE_FILE = os.environ.get("TEMPRO_DADOS") or os.path.join(BASE, "tempo-dados.json")
@@ -33,6 +35,26 @@ def save(state):
 
 
 STATE = load()
+# Chave de acesso para quem entra pela rede (celular). No proprio computador nao pede.
+STATE.setdefault("chave", secrets.token_urlsafe(9))
+
+LOCKED = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+          '<title>TEMpro</title><form action="/" style="font:18px system-ui;margin:40px">'
+          '<p>Access key / Chave de acesso</p><input name="chave" autocomplete="off">'
+          ' <button>OK</button></form>')
+
+
+def same_key(given):
+    return secrets.compare_digest(str(given).encode(), STATE["chave"].encode())
+
+
+def lan_address():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("10.255.255.255", 1))
+            return s.getsockname()[0]
+        except OSError:
+            return None
 
 
 def report(state):
@@ -133,8 +155,9 @@ async function manual(){const h=parseFloat(document.getElementById('mhours').val
  await fetch('/api/entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
  client:document.getElementById('mclient').value||'Client',job:'manual',seconds:Math.round(h*3600),
  received:parseFloat(document.getElementById('mreceived').value||0)})});load()}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 async function load(){const r=await (await fetch('/api/report')).json();
- document.getElementById('report').innerHTML=r.map(c=>'<div class="item"><b>'+c.client+'</b> | '+c.hours+'h | R$ '+c.received.toFixed(2)+
+ document.getElementById('report').innerHTML=r.map(c=>'<div class="item"><b>'+esc(c.client)+'</b> | '+c.hours+'h | R$ '+c.received.toFixed(2)+
  ' | <b class="'+(c.verdict==='prejuizo'?'bad':'good')+'">R$ '+c.per_hour.toFixed(2)+'/h '+(c.verdict==='prejuizo'?'⚠ below target':'✓')+'</b></div>').join('')
  ||'<p>No work recorded yet.</p>'}
 document.querySelector('.card').addEventListener('input',keep);
@@ -146,12 +169,23 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def send_body(self, body, ctype="application/json"):
+    def allowed(self):
+        host = urlparse("//" + self.headers.get("Host", "")).hostname
+        if (self.client_address[0] in ("127.0.0.1", "::1")
+                and host in ("localhost", "127.0.0.1", "::1")):
+            return True
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", "")).get("tempro")
+        except CookieError:
+            return False
+        return bool(cookie) and same_key(cookie.value)
+
+    def send_body(self, body, ctype="application/json", status=200):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
         elif isinstance(body, str):
             body = body.encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -159,6 +193,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        given = parse_qs(urlparse(self.path).query).get("chave", [""])[0]
+        if path == "/" and given and same_key(given):
+            self.send_response(303)
+            self.send_header("Set-Cookie", f"tempro={STATE['chave']}; Path=/; "
+                             "Max-Age=31536000; HttpOnly; SameSite=Lax")
+            self.send_header("Location", "/")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if path not in ("/manifest.webmanifest", "/icon.svg", "/sw.js") and not self.allowed():
+            return self.send_body(LOCKED, "text/html; charset=utf-8", 403)
         if path == "/":
             return self.send_body(PAGE, "text/html; charset=utf-8")
         if path == "/manifest.webmanifest":
@@ -206,6 +250,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        # JSON obrigatorio: outro site aberto no navegador nao consegue mandar pedidos.
+        if (not self.allowed() or self.headers.get_content_type() != "application/json"):
+            self.close_connection = True
+            return self.send_body({"erro": "sem acesso"}, status=403)
         data = json.loads(self.rfile.read(
             int(self.headers.get("Content-Length", 0))) or b"{}")
         with LOCK:
@@ -226,5 +274,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    save(STATE)
     print(f"Price of Your Time: http://localhost:{PORT}")
+    ip = lan_address()
+    if ip:
+        print(f"Phone / Celular: http://{ip}:{PORT}/?chave={STATE['chave']}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

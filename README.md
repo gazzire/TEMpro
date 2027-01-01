@@ -25,9 +25,9 @@ running. A running or paused clock survives closing or reloading the page.
 **By address:** `/api/export.csv` (all entries), `/api/invoice` (text summary by
 client) and `/api/month` (received this month and last month).
 
-**Warning:** the program answers the whole local network and asks for no password.
-Anyone on the same Wi-Fi can read, add and delete records. Use it only on a network
-you trust.
+**Access:** on the computer itself no password is asked. From the phone, open the
+"Phone" address shown in the program window: it carries the access key. The traffic
+is not encrypted, so use it on a network you trust.
 
 Records are saved in `tempo-dados.json`, next to the program (or in the file named
 by `TEMPRO_DADOS`).
@@ -53,5 +53,6 @@ O relógio rodando ou pausado continua mesmo se fechar ou recarregar a página.
 **Pelo endereço:** `/api/export.csv` (todos os lançamentos), `/api/invoice` (resumo
 em texto por cliente) e `/api/month` (recebido neste mês e no anterior).
 
-**Atenção:** o programa responde para toda a rede local e não pede senha. Quem
-estiver no mesmo Wi-Fi pode ler, lançar e apagar registros.
+**Acesso:** no próprio computador não pede senha. No celular, abra o endereço
+"Celular" que aparece na janela do programa: ele leva a chave de acesso. A conexão
+não é criptografada, então use em rede de confiança.
