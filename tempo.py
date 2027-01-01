@@ -55,7 +55,7 @@ def report(state):
 
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TEMpro"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');</script>
 <title>Price of Your Time</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#eee}
 main{max-width:860px;margin:auto;padding:20px}
@@ -127,6 +127,29 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/":
             return self.send_body(PAGE, "text/html; charset=utf-8")
+        if path == "/manifest.webmanifest":
+            return self.send_body(json.dumps({"name":"TEMpro","short_name":"TEMpro",
+                "start_url":"/","display":"standalone","background_color":"#111111",
+                "theme_color":"#111111","icons":[{"src":"/icon.svg","sizes":"any",
+                "type":"image/svg+xml"}]}), "application/manifest+json")
+        if path == "/icon.svg":
+            return self.send_body('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+                '<rect width="100" height="100" rx="20" fill="#111"/>'
+                '<circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="7"/>'
+                '<path d="M50 32v20l14 8" stroke="#d33" stroke-width="7" fill="none"/></svg>',
+                "image/svg+xml")
+        if path == "/sw.js":
+            return self.send_body("self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request))});",
+                                  "application/javascript")
+        if path == "/api/export.csv":
+            lines=["cliente;trabalho;horas;recebido;por_hora"]
+            for e in STATE["entries"]:
+                h=e["seconds"]/3600
+                lines.append(f"{e['client']};{e['job']};{h:.2f};{e.get('received',0):.2f};"
+                             f"{(e.get('received',0)/h if h else 0):.2f}")
+            return self.send_body("\n".join(lines), "text/csv; charset=utf-8")
+        if path == "/api/entries":
+            return self.send_body(STATE["entries"])
         if path == "/api/report":
             return self.send_body(report(STATE))
         return self.send_body({"erro": "não encontrado"})
@@ -144,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
                     "seconds": int(data.get("seconds", 0)),
                     "received": float(data.get("received", 0)),
                     "at": time.time()})
+            elif path == "/api/delete":
+                STATE["entries"]=[e for e in STATE["entries"] if e["id"]!=data.get("id")]
             elif path == "/api/target":
                 STATE["target"] = float(data.get("target", 100))
             save(STATE)
