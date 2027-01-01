@@ -1,12 +1,14 @@
 # temPRO
 
+<a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Ler%20em-Portugu%C3%AAs-2ea44f?style=for-the-badge" alt="Ler em Português"></a>
+
 ## [⬇ DOWNLOAD (source zip, needs Python 3)](https://github.com/gazzire/TEMpro/archive/refs/heads/main.zip)
 
 There is no EXE or APK yet.
 
 **How much you really earn per hour, client by client.**
 
-English by default, with a visible **Português** button.
+The program opens in English, with a visible **Português** button.
 
 You press start when work begins and finish when it ends, entering what
 you received. At the end of the month it shows, for each client, hours
@@ -34,25 +36,3 @@ by `TEMPRO_DADOS`).
 
 Tests use a temporary file and a free port, so TEMpro can stay open:
 `python3 -m unittest discover testes`
-
----
-
-# temPRO
-
-**Quanto você realmente ganha por hora, cliente por cliente.**
-
-Você aperta quando começa e quando termina cada trabalho, lançando quanto
-recebeu. No fim do mês ele mostra, por cliente, horas trabalhadas, valor
-recebido e seu preço real por hora, marcando em vermelho quem está abaixo
-da sua meta: o cliente que te dá prejuízo disfarçado de serviço.
-
-**Na tela:** começar, pausar e encerrar; a Bandeira 2 soma 50% ao valor; lançamento
-manual com estimativa e aviso quando passa dela; aviso depois de 4 horas rodando.
-O relógio rodando ou pausado continua mesmo se fechar ou recarregar a página.
-
-**Pelo endereço:** `/api/export.csv` (todos os lançamentos), `/api/invoice` (resumo
-em texto por cliente) e `/api/month` (recebido neste mês e no anterior).
-
-**Acesso:** no próprio computador não pede senha. No celular, abra o endereço
-"Celular" que aparece na janela do programa: ele leva a chave de acesso. A conexão
-não é criptografada, então use em rede de confiança.
