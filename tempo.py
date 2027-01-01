@@ -80,6 +80,11 @@ button{background:#e8e8e8;color:#111;font-weight:800;cursor:pointer}
 <button id="pause" onclick="togglePause()">Pause</button>
 <button onclick="finish()">Finish and save</button>
 </section>
+<section class="card"><h2>Manual entry</h2>
+<input id="mclient" placeholder="Client"><input id="mhours" placeholder="Hours" type="number" step="0.1">
+<input id="mreceived" placeholder="Received (R$)" type="number" step="0.01">
+<input id="mestimate" placeholder="Estimate hours" type="number" step="0.1">
+<button onclick="manual()">Save manual</button><p id="warn"></p></section>
 <section class="card"><h2 id="reportTitle">Report: who pays your time</h2>
 <p>Target per hour (R$): <input id="target" type="number" value="100" onchange="setTarget()">
 </p><div id="report"></div></section>
@@ -108,6 +113,12 @@ async function finish(){if(!started)return alert('Start first');
  document.getElementById('clock').textContent='';load()}
 async function setTarget(){await fetch('/api/target',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({target:parseFloat(document.getElementById('target').value||0)})});load()}
+async function manual(){const h=parseFloat(document.getElementById('mhours').value||0);
+ const est=parseFloat(document.getElementById('mestimate').value||0);
+ document.getElementById('warn').textContent=est&&h>est?'⚠ Over estimate by '+(h-est).toFixed(1)+'h':'';
+ await fetch('/api/entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+ client:document.getElementById('mclient').value||'Client',job:'manual',seconds:Math.round(h*3600),
+ received:parseFloat(document.getElementById('mreceived').value||0)})});load()}
 async function load(){const r=await (await fetch('/api/report')).json();
  document.getElementById('report').innerHTML=r.map(c=>'<div class="item"><b>'+c.client+'</b> | '+c.hours+'h | R$ '+c.received.toFixed(2)+
  ' | <b class="'+(c.verdict==='prejuizo'?'bad':'good')+'">R$ '+c.per_hour.toFixed(2)+'/h '+(c.verdict==='prejuizo'?'⚠ below target':'✓')+'</b></div>').join('')
