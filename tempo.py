@@ -102,7 +102,7 @@ function toggle(){const b=document.getElementById('big');
  timer=setInterval(()=>{const s=((pausedAt||Date.now())-started-pausedTotal)/1000;
   const rate=parseFloat(document.getElementById('rate').value||0)*flag;
   document.getElementById('clock').textContent=Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+Math.floor(s%60)+'s';
-  document.getElementById('fare').textContent='R$ '+(rate*s/3600).toFixed(2).replace('.',',')},200)}
+  document.getElementById('fare').textContent='R$ '+(rate*s/3600).toFixed(2).replace('.',',');if(s>4*3600)document.getElementById('clock').textContent+=' ⚠ forgotten?'},200)}
 async function finish(){if(!started)return alert('Start first');
  const seconds=Math.max(1,Math.round(((pausedAt||Date.now())-started-pausedTotal)/1000));
  await fetch('/api/entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
@@ -167,6 +167,22 @@ class Handler(BaseHTTPRequestHandler):
                 lines.append(f"{e['client']};{e['job']};{h:.2f};{e.get('received',0):.2f};"
                              f"{(e.get('received',0)/h if h else 0):.2f}")
             return self.send_body("\n".join(lines), "text/csv; charset=utf-8")
+        if path == "/api/invoice":
+            lines=["TEMpro invoice", ""]
+            total=0
+            for c in report(STATE):
+                lines.append(f"{c['client']}: {c['hours']}h x R$ {c['per_hour']:.2f} = R$ {c['received']:.2f}")
+                total+=c['received']
+            lines += ["", f"Total: R$ {total:.2f}"]
+            return self.send_body("\n".join(lines), "text/plain; charset=utf-8")
+        if path == "/api/month":
+            import datetime
+            now=datetime.datetime.now(); cur=prev=0.0
+            for e in STATE["entries"]:
+                d=datetime.datetime.fromtimestamp(e.get("at",0))
+                if (d.year,d.month)==(now.year,now.month): cur+=e.get("received",0)
+                elif (d.year*12+d.month)==(now.year*12+now.month-1): prev+=e.get("received",0)
+            return self.send_body({"month":round(cur,2),"previous":round(prev,2)})
         if path == "/api/entries":
             return self.send_body(STATE["entries"])
         if path == "/api/report":
