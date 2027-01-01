@@ -20,7 +20,7 @@ The goal is an EXE on the computer and an app on Android and iPhone.
 
 **On the screen:** start, pause and finish; Flag 2 adds 50% to the rate; manual entry
 with an optional estimate and a warning when you go over it; a warning after 4 hours
-running. A clock that is running is lost if you close or reload the page.
+running. A running or paused clock survives closing or reloading the page.
 
 **By address:** `/api/export.csv` (all entries), `/api/invoice` (text summary by
 client) and `/api/month` (received this month and last month).
@@ -48,7 +48,7 @@ da sua meta: o cliente que te dá prejuízo disfarçado de serviço.
 
 **Na tela:** começar, pausar e encerrar; a Bandeira 2 soma 50% ao valor; lançamento
 manual com estimativa e aviso quando passa dela; aviso depois de 4 horas rodando.
-Se fechar ou recarregar a página, o relógio em andamento se perde.
+O relógio rodando ou pausado continua mesmo se fechar ou recarregar a página.
 
 **Pelo endereço:** `/api/export.csv` (todos os lançamentos), `/api/invoice` (resumo
 em texto por cliente) e `/api/month` (recebido neste mês e no anterior).
