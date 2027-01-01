@@ -1,8 +1,9 @@
 import json, os, subprocess, sys, time, unittest, urllib.request
 class T(unittest.TestCase):
     def test_fluxo(self):
-        env=dict(os.environ)
-        proc=subprocess.Popen([sys.executable,'tempo.py'],
+        import tempfile
+        env=dict(os.environ, TEMPRO_DADOS=os.path.join(tempfile.mkdtemp(),'teste.json'))
+        proc=subprocess.Popen([sys.executable,'tempo.py'],env=env,
             cwd=os.path.join(os.path.dirname(__file__),'..'))
         try:
             time.sleep(1); B='http://localhost:8767'
@@ -21,6 +22,5 @@ class T(unittest.TestCase):
             self.assertEqual(man['name'],'TEMpro')
         finally:
             proc.terminate()
-            f=os.path.join(os.path.dirname(__file__),'..','tempo-dados.json')
-            if os.path.exists(f): os.remove(f)
+            pass
 if __name__=='__main__': unittest.main()

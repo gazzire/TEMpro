@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-STATE_FILE = os.path.join(BASE, "tempo-dados.json")
+STATE_FILE = os.environ.get("TEMPRO_DADOS", os.path.join(BASE, "tempo-dados.json"))
 LOCK = threading.Lock()
 
 
