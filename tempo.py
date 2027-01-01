@@ -72,7 +72,10 @@ button{background:#e8e8e8;color:#111;font-weight:800;cursor:pointer}
 <input id="client" placeholder="Client" style="width:60%">
 <input id="job" placeholder="Job" style="width:35%">
 <p><button id="big" onclick="toggle()">▶ START</button></p>
-<p id="clock"></p>
+<p id="clock" style="font-size:34px;font-weight:900"></p>
+<p id="fare" style="font-size:54px;font-weight:900;color:#6f6;margin:6px 0">R$ 0,00</p>
+<p>Rate (R$/hour): <input id="rate" type="number" value="100" style="width:110px">
+<button id="flag" onclick="toggleFlag()">Flag 1</button></p>
 <input id="received" placeholder="Received (R$)" type="number" step="0.01">
 <button onclick="finish()">Finish and save</button>
 </section>
@@ -80,7 +83,8 @@ button{background:#e8e8e8;color:#111;font-weight:800;cursor:pointer}
 <p>Target per hour (R$): <input id="target" type="number" value="100" onchange="setTarget()">
 </p><div id="report"></div></section>
 <script>
-let started=null,timer=null,lang='en';
+let started=null,timer=null,lang='en',flag=1;
+function toggleFlag(){flag=flag===1?1.5:1;document.getElementById('flag').textContent=flag===1?'Flag 1':'Flag 2 (+50%)'}
 function toggleLang(){lang=lang==='en'?'pt':'en';
  document.getElementById('title').textContent=lang==='en'?'Price of Your Time':'Preço do Seu Tempo';
  document.getElementById('slogan').textContent=lang==='en'?'How much you really earn per hour, client by client.':'Quanto você realmente ganha por hora, cliente por cliente.';
@@ -88,14 +92,16 @@ function toggleLang(){lang=lang==='en'?'pt':'en';
 function toggle(){const b=document.getElementById('big');
  if(started){return}
  started=Date.now();b.textContent='● WORKING...';
- timer=setInterval(()=>{const s=Math.floor((Date.now()-started)/1000);
-  document.getElementById('clock').textContent=Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+(s%60)+'s'},1000)}
+ timer=setInterval(()=>{const s=(Date.now()-started)/1000;
+  const rate=parseFloat(document.getElementById('rate').value||0)*flag;
+  document.getElementById('clock').textContent=Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+Math.floor(s%60)+'s';
+  document.getElementById('fare').textContent='R$ '+(rate*s/3600).toFixed(2).replace('.',',')},200)}
 async function finish(){if(!started)return alert('Start first');
  const seconds=Math.max(1,Math.round((Date.now()-started)/1000));
  await fetch('/api/entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
   client:document.getElementById('client').value||'Client',
   job:document.getElementById('job').value,seconds,
-  received:parseFloat(document.getElementById('received').value||0)})});
+  received:parseFloat(document.getElementById('received').value||(parseFloat(document.getElementById('rate').value||0)*flag*seconds/3600))})});
  started=null;clearInterval(timer);document.getElementById('big').textContent='▶ START';
  document.getElementById('clock').textContent='';load()}
 async function setTarget(){await fetch('/api/target',{method:'POST',headers:{'Content-Type':'application/json'},
