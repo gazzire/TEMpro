@@ -91,15 +91,27 @@ button{background:#e8e8e8;color:#111;font-weight:800;cursor:pointer}
 </p><div id="report"></div></section>
 <script>
 let started=null,timer=null,lang='en',flag=1,pausedAt=null,pausedTotal=0;
-function togglePause(){const b=document.getElementById('pause');if(!started)return;if(pausedAt){pausedTotal+=Date.now()-pausedAt;pausedAt=null;b.textContent='Pause'}else{pausedAt=Date.now();b.textContent='Resume'}}
-function toggleFlag(){flag=flag===1?1.5:1;document.getElementById('flag').textContent=flag===1?'Flag 1':'Flag 2 (+50%)'}
+function togglePause(){const b=document.getElementById('pause');if(!started)return;if(pausedAt){pausedTotal+=Date.now()-pausedAt;pausedAt=null;b.textContent='Pause'}else{pausedAt=Date.now();b.textContent='Resume'}keep()}
+function toggleFlag(){flag=flag===1?1.5:1;document.getElementById('flag').textContent=flag===1?'Flag 1':'Flag 2 (+50%)';keep()}
 function toggleLang(){lang=lang==='en'?'pt':'en';
  document.getElementById('title').textContent=lang==='en'?'Price of Your Time':'Preço do Seu Tempo';
  document.getElementById('slogan').textContent=lang==='en'?'How much you really earn per hour, client by client.':'Quanto você realmente ganha por hora, cliente por cliente.';
  document.getElementById('reportTitle').textContent=lang==='en'?'Report: who pays your time':'Relatório: quem paga seu tempo';}
 function toggle(){const b=document.getElementById('big');
  if(started){return}
- started=Date.now();b.textContent='● WORKING...';
+ started=Date.now();keep();run()}
+const FIELDS=['client','job','rate','received'];
+function keep(){if(!started)return;const d={started,flag,pausedAt,pausedTotal};
+ FIELDS.forEach(i=>d[i]=document.getElementById(i).value);
+ localStorage.setItem('tempro-running',JSON.stringify(d))}
+function restore(){let d;try{d=JSON.parse(localStorage.getItem('tempro-running'))}catch(e){}
+ if(!d||!d.started)return;
+ FIELDS.forEach(i=>document.getElementById(i).value=d[i]||'');
+ if(d.flag!==flag)toggleFlag();
+ pausedAt=d.pausedAt||null;pausedTotal=d.pausedTotal||0;
+ if(pausedAt)document.getElementById('pause').textContent='Resume';
+ started=d.started;run()}
+function run(){document.getElementById('big').textContent='● WORKING...';
  timer=setInterval(()=>{const s=((pausedAt||Date.now())-started-pausedTotal)/1000;
   const rate=parseFloat(document.getElementById('rate').value||0)*flag;
   document.getElementById('clock').textContent=Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+Math.floor(s%60)+'s';
@@ -110,7 +122,8 @@ async function finish(){if(!started)return alert('Start first');
   client:document.getElementById('client').value||'Client',
   job:document.getElementById('job').value,seconds,
   received:parseFloat(document.getElementById('received').value||(parseFloat(document.getElementById('rate').value||0)*flag*seconds/3600))})});
- started=null;clearInterval(timer);document.getElementById('big').textContent='▶ START';
+ started=null;pausedAt=null;pausedTotal=0;document.getElementById('pause').textContent='Pause';
+ localStorage.removeItem('tempro-running');clearInterval(timer);document.getElementById('big').textContent='▶ START';
  document.getElementById('clock').textContent='';load()}
 async function setTarget(){await fetch('/api/target',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({target:parseFloat(document.getElementById('target').value||0)})});load()}
@@ -124,7 +137,8 @@ async function load(){const r=await (await fetch('/api/report')).json();
  document.getElementById('report').innerHTML=r.map(c=>'<div class="item"><b>'+c.client+'</b> | '+c.hours+'h | R$ '+c.received.toFixed(2)+
  ' | <b class="'+(c.verdict==='prejuizo'?'bad':'good')+'">R$ '+c.per_hour.toFixed(2)+'/h '+(c.verdict==='prejuizo'?'⚠ below target':'✓')+'</b></div>').join('')
  ||'<p>No work recorded yet.</p>'}
-load();
+document.querySelector('.card').addEventListener('input',keep);
+restore();load();
 </script></main></body></html>"""
 
 
