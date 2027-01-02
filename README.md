@@ -1,4 +1,4 @@
-![TEMpro](capa-tempro-animado.gif)
+![TEMpro](capa-tempro-forte.gif)
 
 # temPRO
 
